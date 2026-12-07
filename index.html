@@ -939,10 +939,11 @@
     // DATA LOADING
     // =========================
     async function fetchTracking() {
-      // Try local proxy first (works with server.mjs), then direct, then public CORS proxy (for GitHub Pages)
+      // Try local proxy first (works with server.mjs), then direct, then static snapshot (GitHub Pages/Actions), then public CORS proxies
       const attempts = [
         API_LOCAL,
         API_DIRECT,
+        './tracking.json',
         'https://corsproxy.io/?url=' + encodeURIComponent(API_DIRECT),
         'https://api.allorigins.win/raw?url=' + encodeURIComponent(API_DIRECT),
       ];
