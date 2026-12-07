@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Где мой заказ? — KWON SDR</title>
+  <meta name="description" content="Трекинг заказа в реальном времени" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F6F3EE;
+      --ink: #141414;
+      --muted: #6b6b6b;
+      --card: rgba(255,255,255,0.78);
+      --card-border: rgba(20,20,20,0.08);
+      --accent: #B8F03C;
+      --accent-2: #FF6A3D;
+      --road: #1f1f1f;
+      --road-line: #F6F3EE;
+      --shadow: 0 20px 60px rgba(20,20,20,0.10);
+      --radius: 28px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ======= FLOATING BACKGROUND ======= */
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .float-item {
+      position: absolute;
+      will-change: transform;
+      animation: drift linear infinite;
+      opacity: 0.92;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.12));
+      user-select: none;
+    }
+    .float-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 18px;
+    }
+    .float-item.emoji-float {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.10));
+    }
+    @keyframes drift {
+      0%   { transform: translate3d(0, 0, 0) rotate(var(--rot)); }
+      25%  { transform: translate3d(var(--dx), calc(var(--dy) * -0.6), 0) rotate(calc(var(--rot) + 6deg)); }
+      50%  { transform: translate3d(calc(var(--dx) * -0.5), var(--dy), 0) rotate(calc(var(--rot) - 4deg)); }
+      75%  { transform: translate3d(calc(var(--dx) * 0.7), calc(var(--dy) * 0.3), 0) rotate(calc(var(--rot) + 3deg)); }
+      100% { transform: translate3d(0, 0, 0) rotate(var(--rot)); }
+    }
+    @keyframes bob {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -14px; }
+    }
+
+    /* soft blobs */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.55;
+      animation: blobMove 18s ease-in-out infinite;
+    }
+    .blob.a { width: 420px; height: 420px; background: #D7F36A; top: -80px; left: -60px; }
+    .blob.b { width: 340px; height: 340px; background: #FFD2C4; bottom: 10%; right: -60px; animation-delay: -6s; }
+    .blob.c { width: 260px; height: 260px; background: #D6E8FF; top: 45%; left: 10%; animation-delay: -11s; }
+    @keyframes blobMove {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33% { transform: translate(30px, -20px) scale(1.05); }
+      66% { transform: translate(-20px, 25px) scale(0.96); }
+    }
+
+    /* ======= LAYOUT ======= */
+    .page {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 40px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .brand-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-label::before {
+      content: '';
+      width: 28px;
+      height: 2px;
+      background: var(--ink);
+      display: inline-block;
+    }
+    .brand h1 {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 1.02;
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand h1 .accent {
+      background: linear-gradient(180deg, transparent 45%, var(--accent) 45%);
+      padding: 0 4px;
+      display: inline-block;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #3DDC84;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px rgba(61,220,132,0.18);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    .live-dot.error { background: #FF6A3D; box-shadow: 0 0 0 4px rgba(255,106,61,0.18); animation: none; }
+    .live-dot.loading { background: #F5C84C; box-shadow: 0 0 0 4px rgba(245,200,76,0.18); }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 4px rgba(61,220,132,0.18); }
+      50% { box-shadow: 0 0 0 8px rgba(61,220,132,0.10); }
+    }
+
+    /* ======= MAIN CARD ======= */
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(120%);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      padding: 32px 32px 28px;
+      overflow: hidden;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .order-meta { min-width: 0; }
+    .order-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .order-number {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(22px, 3.5vw, 34px);
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+    .order-sub {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .order-sub .sep { opacity: 0.5; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      background: #141414;
+      color: #fff;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .status-badge .emoji { font-size: 18px; line-height: 1; }
+
+    /* ======= ROUTE / ROAD ======= */
+    .route-block {
+      background: #FBFAF7;
+      border: 1px solid rgba(20,20,20,0.06);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      margin-bottom: 24px;
+    }
+    .route-cities {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .city { min-width: 0; flex: 1; }
+    .city.to { text-align: right; }
+    .city-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .city-name {
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(16px, 2.6vw, 24px);
+      font-weight: 700;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    .city-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .road-wrap {
+      position: relative;
+      padding: 26px 10px 10px;
+      margin: 0 4px;
+    }
+    .road {
+      position: relative;
+      height: 54px;
+      background: linear-gradient(180deg, #2a2a2a 0%, #141414 100%);
+      border-radius: 999px;
+      overflow: visible;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.35);
+    }
+    .road::before {
+      content: '';
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      top: 50%;
+      height: 4px;
+      transform: translateY(-50%);
+      background: repeating-linear-gradient(90deg, #F5E27A 0 22px, transparent 22px 38px);
+      border-radius: 2px;
+      opacity: 0.95;
+    }
+    .road-progress {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      bottom: 6px;
+      width: calc(var(--p) * (100% - 12px));
+      min-width: 42px;
+      max-width: calc(100% - 12px);
+      background: linear-gradient(90deg, #B8F03C 0%, #D8FF6A 100%);
+      border-radius: 999px;
+      transition: width 1.2s cubic-bezier(.22,1,.36,1);
+      box-shadow: 0 0 18px rgba(184,240,60,0.45);
+    }
+    .car {
+      position: absolute;
+      left: calc(22px + var(--p) * (100% - 120px));
+      top: 50%;
+      transform: translate(-10%, -72%);
+      width: 110px;
+      height: 90px;
+      transition: left 1.2s cubic-bezier(.22,1,.36,1);
+      z-index: 5;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.28));
+    }
+    .car-body {
+      animation: carBounce 0.55s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    @keyframes carBounce {
+      0%,100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-2px) rotate(-0.6deg); }
+      75% { transform: translateY(1px) rotate(0.4deg); }
+    }
+    .car .wheel {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .road-markers {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 0 6px;
+    }
+    .marker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .marker-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #D9D6D0;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 2px #E6E2DB;
+      transition: all 0.3s ease;
+    }
+    .marker.done .marker-dot {
+      background: #141414;
+      box-shadow: 0 0 0 2px #141414;
+    }
+    .marker.current .marker-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(184,240,60,0.35);
+      transform: scale(1.2);
+    }
+    .marker-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #8a8a8a;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .marker.done .marker-label,
+    .marker.current .marker-label { color: #141414; }
+
+    /* ======= INFO GRID ======= */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid rgba(20,20,20,0.06);
+      border-radius: 18px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .panel-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .tl-item {
+      display: flex;
+      gap: 14px;
+      position: relative;
+      padding-bottom: 16px;
+    }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 28px;
+      bottom: 0;
+      width: 2px;
+      background: #ECEAE6;
+    }
+    .tl-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #F2F0EC;
+      border: 2px solid #E6E3DD;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .tl-item.latest .tl-icon {
+      background: var(--accent);
+      border-color: #A9D92E;
+    }
+    .tl-body { min-width: 0; padding-top: 2px; }
+    .tl-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .tl-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px dashed #EAE8E3;
+      font-size: 14px;
+    }
+    .detail-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .detail-row:first-of-type { padding-top: 0; }
+    .detail-key { color: var(--muted); flex-shrink: 0; }
+    .detail-val { font-weight: 700; text-align: right; word-break: break-word; }
+
+    /* ======= ACTIONS / FOOTER ======= */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 22px;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 6px 18px rgba(20,20,20,0.18);
+    }
+    .btn-refresh:hover { transform: translateY(-1px); background: #2a2a2a; }
+    .btn-refresh:active { transform: translateY(0); }
+    .btn-refresh:disabled { opacity: 0.6; cursor: default; transform: none; }
+    .btn-refresh .icon { display: inline-block; transition: transform 0.3s ease; }
+    .btn-refresh.loading .icon { animation: spin 0.8s linear infinite; }
+    .updated {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footnote {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #8a8a8a;
+      text-align: center;
+      max-width: 980px;
+      line-height: 1.6;
+    }
+    .footnote a { color: #555; }
+
+    /* ======= STATES ======= */
+    .skeleton {
+      background: linear-gradient(90deg, #eceae6 25%, #f7f5f2 37%, #eceae6 63%);
+      background-size: 400% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+      border-radius: 8px;
+      color: transparent !important;
+      display: inline-block;
+      min-width: 80px;
+    }
+    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+    .error-box {
+      background: #FFF3F0;
+      border: 1px solid #FFD9CF;
+      color: #B83D1A;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      margin-bottom: 18px;
+      display: none;
+    }
+    .error-box.show { display: block; }
+
+    /* ======= RESPONSIVE ======= */
+    @media (max-width: 800px) {
+      .info-grid { grid-template-columns: 1fr; }
+      .card { padding: 24px 20px 22px; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 20px 14px 28px; }
+      .topbar { margin-bottom: 20px; align-items: flex-start; }
+      .brand h1 { font-size: 34px; }
+      .card { padding: 20px 16px 18px; border-radius: 24px; }
+      .route-block { padding: 20px 14px 18px; }
+      .route-cities { margin-bottom: 16px; }
+      .city-name { font-size: 17px; }
+      .road { height: 48px; }
+      .car { width: 84px; height: 70px; left: calc(18px + var(--p) * (100% - 96px)); transform: translate(-10%, -74%); }
+      .road-markers { gap: 4px; }
+      .marker-label { font-size: 9px; letter-spacing: 0.02em; }
+      .status-badge { width: 100%; justify-content: center; white-space: normal; text-align: center; }
+      .card-head { flex-direction: column; align-items: flex-start; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn-refresh { justify-content: center; width: 100%; }
+      .updated { text-align: center; }
+      .blob.a { width: 260px; height: 260px; }
+      .blob.b { width: 220px; height: 220px; }
+    }
+    @media (max-width: 420px) {
+      .marker-label { display: none; }
+      .road-markers { margin-top: 10px; }
+      .detail-row { flex-direction: column; gap: 4px; }
+      .detail-val { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .float-item, .car-body, .car .wheel, .blob, .live-dot, .skeleton { animation: none !important; }
+      .road-progress, .car { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- FLOATING BACKGROUND -->
+  <div class="bg-scene" id="bgScene" aria-hidden="true">
+    <div class="blob a"></div>
+    <div class="blob b"></div>
+    <div class="blob c"></div>
+    <!-- floating images injected by JS -->
+  </div>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-label">KWON SDR / TRACKING</div>
+        <h1>Где мой <span class="accent">заказ?</span></h1>
+      </div>
+      <div class="topbar-right">
+        <div class="live-pill" id="livePill">
+          <span class="live-dot loading" id="liveDot"></span>
+          <span id="liveText">Обновляем...</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="error-box" id="errorBox"></div>
+
+      <div class="card-head">
+        <div class="order-meta">
+          <div class="order-kicker">Номер заказа</div>
+          <h2 class="order-number" id="orderNumber">Загрузка...</h2>
+          <div class="order-sub">
+            <span id="trackNumberLabel">Трек: —</span>
+            <span class="sep">•</span>
+            <span id="deliveryModeLabel">СДЭК</span>
+          </div>
+        </div>
+        <div class="status-badge" id="statusBadge">
+          <span class="emoji" id="statusEmoji">📦</span>
+          <span id="statusText">Получаем статус...</span>
+        </div>
+      </div>
+
+      <!-- ROUTE -->
+      <section class="route-block">
+        <div class="route-cities">
+          <div class="city from">
+            <div class="city-label">Откуда</div>
+            <div class="city-name" id="fromCity">—</div>
+            <div class="city-sub" id="fromRegion">&nbsp;</div>
+          </div>
+          <div class="city to">
+            <div class="city-label">Куда</div>
+            <div class="city-name" id="toCity">—</div>
+            <div class="city-sub" id="toRegion">&nbsp;</div>
+          </div>
+        </div>
+
+        <div class="road-wrap">
+          <div class="road" id="road">
+            <div class="road-progress" id="roadProgress" style="--p: 0.05;"></div>
+            <div class="car" id="car" style="--p: 0.05;" aria-label="Танджиро бежит с посылкой">
+              <img src="tanjirou-demon-slayer.gif" alt="Танджиро бежит" class="car-body" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;" />
+            </div>
+          </div>
+          <div class="road-markers" id="roadMarkers">
+            <div class="marker" data-stage="0"><span class="marker-dot"></span><span class="marker-label">Принят</span></div>
+            <div class="marker" data-stage="1"><span class="marker-dot"></span><span class="marker-label">В пути</span></div>
+            <div class="marker" data-stage="2"><span class="marker-dot"></span><span class="marker-label">В городе</span></div>
+            <div class="marker" data-stage="3"><span class="marker-dot"></span><span class="marker-label">Курьер/ПВЗ</span></div>
+            <div class="marker" data-stage="4"><span class="marker-dot"></span><span class="marker-label">Вручен</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DETAILS -->
+      <div class="info-grid">
+        <section class="panel">
+          <div class="panel-title">📍 История движения</div>
+          <ul class="timeline" id="timeline">
+            <li class="tl-item">
+              <div class="tl-icon">…</div>
+              <div class="tl-body">
+                <div class="tl-name skeleton">Загрузка статусов</div>
+                <div class="tl-meta skeleton">Подождите немного</div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">📦 Детали заказа</div>
+          <div class="detail-row">
+            <span class="detail-key">Заказ</span>
+            <span class="detail-val" id="detailOrder">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Трек-номер</span>
+            <span class="detail-val" id="detailTrack">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Служба</span>
+            <span class="detail-val">СДЭК</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Откуда</span>
+            <span class="detail-val" id="detailFrom">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Куда</span>
+            <span class="detail-val" id="detailTo">—</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Текущий статус</span>
+            <span class="detail-val" id="detailStatus">—</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="actions">
+        <button class="btn-refresh" id="refreshBtn" type="button">
+          <span class="icon" id="refreshIcon">↻</span>
+          <span>Обновить статус</span>
+        </button>
+        <div class="updated" id="updatedAt">Обновлено: —</div>
+      </div>
+    </main>
+
+    <p class="footnote">
+      Данные подтягиваются по треку <strong id="footTrack">10360500034</strong>. Танджиро бежит честно — по реальным статусам доставки.
+    </p>
+  </div>
+
+  <script>
+    // =========================
+    // CONFIG
+    // =========================
+    const TRACK_NUMBER = '10360500034';
+    // When served by our server.mjs, this works. When opened as static file, we try direct fetch as fallback.
+    const API_LOCAL = `/api/track/${encodeURIComponent(TRACK_NUMBER)}`;
+    const API_DIRECT = `https://chingate.store/api/cdek/track/${encodeURIComponent(TRACK_NUMBER)}`;
+
+    // =========================
+    // STATUS / PROGRESS MAPPING
+    // =========================
+    const STATUS_META = {
+      CREATED: { label: 'Создан', emoji: '📝', stage: 0 },
+      ACCEPTED: { label: 'Принят на доставку', emoji: '📦', stage: 0 },
+      RECEIVED_AT_SENDER_WAREHOUSE: { label: 'Принят на складе отправителя', emoji: '📦', stage: 0 },
+      ACCEPTED_AT_SENDER_WAREHOUSE: { label: 'Принят на складе', emoji: '📦', stage: 0 },
+      READY_FOR_SHIPMENT_IN_SENDER_CITY: { label: 'Готов к отправке', emoji: '🚚', stage: 1 },
+      SENT: { label: 'Отправлен в сортировочный центр', emoji: '🚚', stage: 1 },
+      SENT_TO_TRANSIT_CITY: { label: 'Отправлен в транзитный город', emoji: '🚚', stage: 1 },
+      ACCEPTED_AT_TRANSIT_WAREHOUSE: { label: 'Прибыл в сортировочный центр', emoji: '🏭', stage: 1 },
+      IN_TRANSIT: { label: 'В пути', emoji: '🚚', stage: 1 },
+      READY_FOR_SHIPMENT_IN_TRANSIT_CITY: { label: 'Отправлен из транзитного города', emoji: '🚚', stage: 1 },
+      ACCEPTED_IN_RECIPIENT_CITY: { label: 'Прибыл в город получателя', emoji: '🏙️', stage: 2 },
+      ARRIVED_AT_RECIPIENT_CITY: { label: 'Прибыл в город получателя', emoji: '🏙️', stage: 2 },
+      ACCEPTED_AT_RECIPIENT_CITY_WAREHOUSE: { label: 'На складе в городе получателя', emoji: '🏙️', stage: 2 },
+      READY_FOR_PICKUP: { label: 'Готов к выдаче', emoji: '📍', stage: 3 },
+      TAKEN_BY_COURIER: { label: 'У курьера', emoji: '🛵', stage: 3 },
+      DELIVERED: { label: 'Доставлен', emoji: '✅', stage: 4 },
+      NOT_DELIVERED: { label: 'Не доставлен', emoji: '⚠️', stage: 3, bad: true },
+      RETURNED: { label: 'Возврат', emoji: '↩️', stage: 1, bad: true },
+      CANCELED: { label: 'Отменён', emoji: '❌', stage: 0, bad: true },
+    };
+
+    const STAGE_PROGRESS = {
+      0: 0.08,  // Принят
+      1: 0.35,  // В пути
+      2: 0.62,  // В городе
+      3: 0.84,  // Курьер/ПВЗ
+      4: 1.0,   // Вручен
+    };
+
+    function getMeta(code) {
+      return STATUS_META[code] || { label: code || 'Статус обновляется', emoji: '📦', stage: 0 };
+    }
+
+    function computeProgress(statuses) {
+      if (!statuses || !statuses.length) return 0.05;
+      let maxStage = 0;
+      for (const s of statuses) {
+        const m = getMeta(s.code);
+        if (m.stage > maxStage) maxStage = m.stage;
+      }
+      return STAGE_PROGRESS[maxStage] ?? 0.05;
+    }
+
+    function latestStatus(statuses) {
+      if (!statuses || !statuses.length) return null;
+      // pick by latest date_time
+      const sorted = [...statuses].sort((a, b) => new Date(b.date_time) - new Date(a.date_time));
+      return sorted[0];
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('ru-RU', {
+          day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit'
+        });
+      } catch { return iso; }
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('ru-RU', {
+          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+      } catch { return iso; }
+    }
+
+    // =========================
+    // RENDER
+    // =========================
+    const els = {
+      orderNumber: document.getElementById('orderNumber'),
+      trackNumberLabel: document.getElementById('trackNumberLabel'),
+      statusBadge: document.getElementById('statusBadge'),
+      statusEmoji: document.getElementById('statusEmoji'),
+      statusText: document.getElementById('statusText'),
+      fromCity: document.getElementById('fromCity'),
+      fromRegion: document.getElementById('fromRegion'),
+      toCity: document.getElementById('toCity'),
+      toRegion: document.getElementById('toRegion'),
+      roadProgress: document.getElementById('roadProgress'),
+      car: document.getElementById('car'),
+      timeline: document.getElementById('timeline'),
+      detailOrder: document.getElementById('detailOrder'),
+      detailTrack: document.getElementById('detailTrack'),
+      detailFrom: document.getElementById('detailFrom'),
+      detailTo: document.getElementById('detailTo'),
+      detailStatus: document.getElementById('detailStatus'),
+      updatedAt: document.getElementById('updatedAt'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      refreshIcon: document.getElementById('refreshIcon'),
+      liveDot: document.getElementById('liveDot'),
+      liveText: document.getElementById('liveText'),
+      errorBox: document.getElementById('errorBox'),
+      footTrack: document.getElementById('footTrack'),
+    };
+
+    function setLive(state, text) {
+      els.liveDot.className = 'live-dot ' + (state || '');
+      els.liveText.textContent = text;
+    }
+
+    function showError(msg) {
+      els.errorBox.textContent = msg;
+      els.errorBox.classList.toggle('show', !!msg);
+    }
+
+    function render(data) {
+      const order = data.order || {};
+      const tracking = data.tracking || {};
+      const statuses = Array.isArray(tracking.statuses) ? tracking.statuses : [];
+      const latest = latestStatus(statuses);
+      const meta = getMeta(latest ? latest.code : order.status);
+      const progress = computeProgress(statuses);
+
+      // header
+      els.orderNumber.textContent = order.orderNumber || 'Заказ';
+      els.trackNumberLabel.textContent = 'Трек: ' + (order.cdekNumber || TRACK_NUMBER);
+      els.footTrack.textContent = order.cdekNumber || TRACK_NUMBER;
+      els.statusEmoji.textContent = meta.emoji;
+      els.statusText.textContent = latest ? (latest.name || meta.label) : meta.label;
+      els.statusBadge.style.background = meta.bad ? '#C43D1D' : '#141414';
+
+      // cities
+      const from = tracking.fromLocation || {};
+      const to = tracking.toLocation || {};
+      els.fromCity.textContent = from.city || '—';
+      els.fromRegion.textContent = [from.region, from.country].filter(Boolean).join(', ') || '\u00A0';
+      els.toCity.textContent = to.city || '—';
+      els.toRegion.textContent = [to.region, to.country].filter(Boolean).join(', ') || '\u00A0';
+
+      // progress
+      els.roadProgress.style.setProperty('--p', progress);
+      els.car.style.setProperty('--p', progress);
+
+      // markers
+      const currentStage = meta.stage ?? 0;
+      document.querySelectorAll('.marker').forEach((m) => {
+        const st = Number(m.dataset.stage);
+        m.classList.toggle('done', st < currentStage);
+        m.classList.toggle('current', st === currentStage);
+      });
+
+      // timeline
+      const sorted = [...statuses].sort((a, b) => new Date(b.date_time) - new Date(a.date_time));
+      if (sorted.length === 0) {
+        els.timeline.innerHTML = `
+          <li class="tl-item latest">
+            <div class="tl-icon">📦</div>
+            <div class="tl-body">
+              <div class="tl-name">Информация о движении пока появится чуть позже</div>
+              <div class="tl-meta"><span>Как только СДЭК обновит статус — мы покажем</span></div>
+            </div>
+          </li>`;
+      } else {
+        els.timeline.innerHTML = sorted.map((s, i) => {
+          const m = getMeta(s.code);
+          return `
+            <li class="tl-item ${i === 0 ? 'latest' : ''}">
+              <div class="tl-icon">${m.emoji}</div>
+              <div class="tl-body">
+                <div class="tl-name">${escapeHtml(s.name || m.label)}</div>
+                <div class="tl-meta">
+                  <span>${escapeHtml(formatDateShort(s.date_time))}</span>
+                  ${s.city ? `<span>·</span><span>${escapeHtml(s.city)}</span>` : ''}
+                </div>
+              </div>
+            </li>`;
+        }).join('');
+      }
+
+      // details
+      els.detailOrder.textContent = order.orderNumber || '—';
+      els.detailTrack.textContent = order.cdekNumber || TRACK_NUMBER;
+      els.detailFrom.textContent = [from.city, from.region].filter(Boolean).join(', ') || '—';
+      els.detailTo.textContent = [to.city, to.region].filter(Boolean).join(', ') || '—';
+      els.detailStatus.textContent = latest ? (latest.name || meta.label) : meta.label;
+
+      // updated
+      const now = new Date();
+      els.updatedAt.textContent = 'Обновлено: ' + now.toLocaleString('ru-RU', {
+        day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    // =========================
+    // DATA LOADING
+    // =========================
+    async function fetchTracking() {
+      // Try local proxy first (works with server.mjs), then direct, then public CORS proxy (for GitHub Pages)
+      const attempts = [
+        API_LOCAL,
+        API_DIRECT,
+        'https://corsproxy.io/?url=' + encodeURIComponent(API_DIRECT),
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(API_DIRECT),
+      ];
+      let lastErr = null;
+      for (const url of attempts) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.success === false) throw new Error(data.message || 'Ошибка API');
+          return data;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error('Не удалось загрузить данные');
+    }
+
+    async function load(showLoading = true) {
+      if (showLoading) {
+        els.refreshBtn.disabled = true;
+        els.refreshBtn.classList.add('loading');
+        setLive('loading', 'Обновляем...');
+      }
+      showError('');
+      try {
+        const data = await fetchTracking();
+        render(data);
+        setLive('', 'Данные актуальны');
+      } catch (err) {
+        console.error(err);
+        setLive('error', 'Ошибка обновления');
+        showError('Не удалось получить данные трекинга. Если страница открыта как файл, запустите её через сервер (npm start) — так работает прокси к API. Детали: ' + (err.message || err));
+      } finally {
+        els.refreshBtn.disabled = false;
+        els.refreshBtn.classList.remove('loading');
+      }
+    }
+
+    els.refreshBtn.addEventListener('click', () => load(true));
+
+    // =========================
+    // FLOATING BACKGROUND IMAGES
+    // =========================
+    async function loadFloatingImages() {
+      const scene = document.getElementById('bgScene');
+      let images = [];
+
+      // Try manifest first
+      try {
+        const res = await fetch('images/manifest.json', { cache: 'no-store' });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) images = list.filter(Boolean);
+        }
+      } catch (e) { /* ignore */ }
+
+      // If no manifest/images, show playful default floaters so background isn't empty
+      if (images.length === 0) {
+        const emojis = ['📦','🚗','💨','🛵','📍','🔥','😎','💚','🫠','📬','🏎️','✨','🤑','🐸','👀'];
+        const isMobile = window.innerWidth < 640;
+        const count = isMobile ? 10 : 16;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'float-item emoji-float';
+          el.textContent = emojis[i % emojis.length];
+          placeFloater(el, i, count, isMobile);
+          el.style.fontSize = (isMobile ? 34 : 44) + Math.random() * (isMobile ? 24 : 36) + 'px';
+          scene.appendChild(el);
+        }
+        return;
+      }
+
+      const isMobile = window.innerWidth < 640;
+      const max = isMobile ? Math.min(images.length, 10) : Math.min(images.length, 22);
+      const picked = images.slice(0, max);
+
+      picked.forEach((src, i) => {
+        const el = document.createElement('div');
+        el.className = 'float-item';
+        const img = document.createElement('img');
+        img.src = src.startsWith('http') || src.startsWith('/') || src.startsWith('images/') ? src : ('images/' + src);
+        img.alt = '';
+        img.loading = 'lazy';
+        img.draggable = false;
+        img.onerror = () => el.remove();
+        el.appendChild(img);
+        const size = (isMobile ? 70 : 110) + Math.random() * (isMobile ? 70 : 140);
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        placeFloater(el, i, picked.length, isMobile);
+        scene.appendChild(el);
+      });
+    }
+
+    function placeFloater(el, i, total, isMobile) {
+      // Distribute around edges/corners so center stays readable
+      const zones = [
+        { x: [2, 18],  y: [4, 22] },
+        { x: [72, 92], y: [3, 20] },
+        { x: [2, 16],  y: [68, 90] },
+        { x: [74, 94], y: [70, 92] },
+        { x: [38, 58], y: [2, 10]  },
+        { x: [40, 60], y: [86, 95] },
+        { x: [0, 10],  y: [35, 58] },
+        { x: [84, 96], y: [35, 58] },
+      ];
+      const zone = zones[i % zones.length];
+      const left = zone.x[0] + Math.random() * (zone.x[1] - zone.x[0]);
+      const top  = zone.y[0] + Math.random() * (zone.y[1] - zone.y[0]);
+      const rot  = (-18 + Math.random() * 36).toFixed(1) + 'deg';
+      const dx   = (-28 + Math.random() * 56).toFixed(0) + 'px';
+      const dy   = (-28 + Math.random() * 56).toFixed(0) + 'px';
+      const dur  = (14 + Math.random() * 14).toFixed(1) + 's';
+      const delay= (-Math.random() * 14).toFixed(1) + 's';
+
+      el.style.left = left + '%';
+      el.style.top = top + '%';
+      el.style.setProperty('--rot', rot);
+      el.style.setProperty('--dx', dx);
+      el.style.setProperty('--dy', dy);
+      el.style.animationDuration = dur;
+      el.style.animationDelay = delay;
+      // slight extra bob for some
+      if (i % 3 === 0) {
+        el.style.animationName = 'drift, bob';
+        el.style.animationDuration = dur + ', ' + (3 + Math.random() * 2).toFixed(1) + 's';
+        el.style.animationDelay = delay + ', ' + (-Math.random() * 3).toFixed(1) + 's';
+        el.style.animationTimingFunction = 'linear, ease-in-out';
+        el.style.animationIterationCount = 'infinite, infinite';
+      }
+    }
+
+    // =========================
+    // INIT
+    // =========================
+    document.getElementById('footTrack').textContent = TRACK_NUMBER;
+    loadFloatingImages();
+    load(true);
+    // auto refresh every 60s
+    setInterval(() => load(false), 60000);
+  </script>
+</body>
+</html>
