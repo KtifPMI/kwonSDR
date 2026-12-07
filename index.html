@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Где мой заказ? — KWON SDR</title>
-  <meta name="description" content="Трекинг заказа в реальном времени" />
+  <title>Где мой подарок? — KWON SDR</title>
+  <meta name="description" content="Трекинг подарка в реальном времени" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
@@ -606,7 +606,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-label">KWON SDR / TRACKING</div>
-        <h1>Где мой <span class="accent">заказ?</span></h1>
+        <h1>Где мой <span class="accent">подарок?</span></h1>
       </div>
       <div class="topbar-right">
         <div class="live-pill" id="livePill">
@@ -621,7 +621,7 @@
 
       <div class="card-head">
         <div class="order-meta">
-          <div class="order-kicker">Номер заказа</div>
+          <div class="order-kicker">Номер подарка</div>
           <h2 class="order-number" id="orderNumber">Загрузка...</h2>
           <div class="order-sub">
             <span id="trackNumberLabel">Трек: —</span>
@@ -653,7 +653,7 @@
         <div class="road-wrap">
           <div class="road" id="road">
             <div class="road-progress" id="roadProgress" style="--p: 0.05;"></div>
-            <div class="car" id="car" style="--p: 0.05;" aria-label="Танджиро бежит с посылкой">
+            <div class="car" id="car" style="--p: 0.05;" aria-label="Танджиро бежит с подарком">
               <img src="tanjirou-demon-slayer.gif" alt="Танджиро бежит" class="car-body" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated;" />
             </div>
           </div>
@@ -683,9 +683,9 @@
         </section>
 
         <section class="panel">
-          <div class="panel-title">📦 Детали заказа</div>
+          <div class="panel-title">📦 Детали подарка</div>
           <div class="detail-row">
-            <span class="detail-key">Заказ</span>
+            <span class="detail-key">Подарок</span>
             <span class="detail-val" id="detailOrder">—</span>
           </div>
           <div class="detail-row">
@@ -857,7 +857,7 @@
       const progress = computeProgress(statuses);
 
       // header
-      els.orderNumber.textContent = order.orderNumber || 'Заказ';
+      els.orderNumber.textContent = order.orderNumber || 'Подарок';
       els.trackNumberLabel.textContent = 'Трек: ' + (order.cdekNumber || TRACK_NUMBER);
       els.footTrack.textContent = order.cdekNumber || TRACK_NUMBER;
       els.statusEmoji.textContent = meta.emoji;
