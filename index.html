@@ -55,6 +55,11 @@
       height: 100%;
       object-fit: cover;
       border-radius: 18px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .float-item img.swapping {
+      opacity: 0;
+      transform: scale(0.75) rotate(8deg);
     }
     .float-item.emoji-float {
       display: flex;
@@ -988,6 +993,14 @@
     // =========================
     // FLOATING BACKGROUND IMAGES
     // =========================
+    const FLOAT_STATE = { images: [], items: [] };
+
+    function normalizeImageSrc(src) {
+      if (!src) return '';
+      if (src.startsWith('http') || src.startsWith('/') || src.startsWith('images/')) return src;
+      return 'images/' + src;
+    }
+
     async function loadFloatingImages() {
       const scene = document.getElementById('bgScene');
       let images = [];
@@ -997,9 +1010,11 @@
         const res = await fetch('images/manifest.json', { cache: 'no-store' });
         if (res.ok) {
           const list = await res.json();
-          if (Array.isArray(list)) images = list.filter(Boolean);
+          if (Array.isArray(list)) images = list.filter(Boolean).map(normalizeImageSrc);
         }
       } catch (e) { /* ignore */ }
+
+      FLOAT_STATE.images = images;
 
       // If no manifest/images, show playful default floaters so background isn't empty
       if (images.length === 0) {
@@ -1010,7 +1025,7 @@
           const el = document.createElement('div');
           el.className = 'float-item emoji-float';
           el.textContent = emojis[i % emojis.length];
-          placeFloater(el, i, count, isMobile);
+          placeFloater(el, isMobile);
           el.style.fontSize = (isMobile ? 34 : 44) + Math.random() * (isMobile ? 24 : 36) + 'px';
           scene.appendChild(el);
         }
@@ -1018,63 +1033,93 @@
       }
 
       const isMobile = window.innerWidth < 640;
-      const max = isMobile ? Math.min(images.length, 10) : Math.min(images.length, 22);
-      const picked = images.slice(0, max);
+      const count = isMobile ? Math.min(images.length, 12) : Math.min(images.length, 24);
 
-      picked.forEach((src, i) => {
+      for (let i = 0; i < count; i++) {
         const el = document.createElement('div');
         el.className = 'float-item';
         const img = document.createElement('img');
-        img.src = src.startsWith('http') || src.startsWith('/') || src.startsWith('images/') ? src : ('images/' + src);
+        img.src = images[Math.floor(Math.random() * images.length)];
         img.alt = '';
         img.loading = 'lazy';
         img.draggable = false;
-        img.onerror = () => el.remove();
+        img.onerror = () => { img.src = images[Math.floor(Math.random() * images.length)] || ''; };
         el.appendChild(img);
-        const size = (isMobile ? 70 : 110) + Math.random() * (isMobile ? 70 : 140);
+        const size = (isMobile ? 64 : 96) + Math.random() * (isMobile ? 80 : 150);
         el.style.width = size + 'px';
         el.style.height = size + 'px';
-        placeFloater(el, i, picked.length, isMobile);
+        placeFloater(el, isMobile);
         scene.appendChild(el);
-      });
+        FLOAT_STATE.items.push({ el, img });
+      }
+
+      // Periodically transform random floaters into other images
+      setInterval(() => {
+        if (!FLOAT_STATE.images.length || !FLOAT_STATE.items.length) return;
+        const swaps = 1 + Math.floor(Math.random() * 2); // swap 1-2 at a time
+        for (let s = 0; s < swaps; s++) {
+          const item = FLOAT_STATE.items[Math.floor(Math.random() * FLOAT_STATE.items.length)];
+          if (!item || !item.img || item.img.classList.contains('swapping')) continue;
+          const current = item.img.getAttribute('src');
+          let next = current;
+          let guard = 0;
+          while (next === current && guard < 10 && FLOAT_STATE.images.length > 1) {
+            next = FLOAT_STATE.images[Math.floor(Math.random() * FLOAT_STATE.images.length)];
+            guard++;
+          }
+          item.img.classList.add('swapping');
+          setTimeout(() => {
+            item.img.src = next;
+            // also gently nudge position/rotation for more randomness
+            const dx = (-40 + Math.random() * 80).toFixed(0) + 'px';
+            const dy = (-40 + Math.random() * 80).toFixed(0) + 'px';
+            const rot = (-24 + Math.random() * 48).toFixed(1) + 'deg';
+            item.el.style.setProperty('--dx', dx);
+            item.el.style.setProperty('--dy', dy);
+            item.el.style.setProperty('--rot', rot);
+            requestAnimationFrame(() => item.img.classList.remove('swapping'));
+          }, 320);
+        }
+      }, 2200);
     }
 
-    function placeFloater(el, i, total, isMobile) {
-      // Distribute around edges/corners so center stays readable
-      const zones = [
-        { x: [2, 18],  y: [4, 22] },
-        { x: [72, 92], y: [3, 20] },
-        { x: [2, 16],  y: [68, 90] },
-        { x: [74, 94], y: [70, 92] },
-        { x: [38, 58], y: [2, 10]  },
-        { x: [40, 60], y: [86, 95] },
-        { x: [0, 10],  y: [35, 58] },
-        { x: [84, 96], y: [35, 58] },
-      ];
-      const zone = zones[i % zones.length];
-      const left = zone.x[0] + Math.random() * (zone.x[1] - zone.x[0]);
-      const top  = zone.y[0] + Math.random() * (zone.y[1] - zone.y[0]);
-      const rot  = (-18 + Math.random() * 36).toFixed(1) + 'deg';
-      const dx   = (-28 + Math.random() * 56).toFixed(0) + 'px';
-      const dy   = (-28 + Math.random() * 56).toFixed(0) + 'px';
-      const dur  = (14 + Math.random() * 14).toFixed(1) + 's';
-      const delay= (-Math.random() * 14).toFixed(1) + 's';
+    function placeFloater(el, isMobile) {
+      // Fully random placement across the screen (not grouped into zones)
+      const left = (Math.random() * 94 - 2).toFixed(2); // allow slight overflow
+      const top = (Math.random() * 94 - 2).toFixed(2);
+      const rot = (-24 + Math.random() * 48).toFixed(1) + 'deg';
+      const dx = (-45 + Math.random() * 90).toFixed(0) + 'px';
+      const dy = (-45 + Math.random() * 90).toFixed(0) + 'px';
+      const dur = (10 + Math.random() * 18).toFixed(1) + 's';
+      const delay = (-Math.random() * 18).toFixed(1) + 's';
 
       el.style.left = left + '%';
       el.style.top = top + '%';
       el.style.setProperty('--rot', rot);
       el.style.setProperty('--dx', dx);
       el.style.setProperty('--dy', dy);
+      el.style.animationName = 'drift';
       el.style.animationDuration = dur;
       el.style.animationDelay = delay;
-      // slight extra bob for some
-      if (i % 3 === 0) {
+      el.style.animationTimingFunction = 'linear';
+      el.style.animationIterationCount = 'infinite';
+
+      // some get extra bob for variety
+      if (Math.random() > 0.45) {
+        const bobDur = (2.8 + Math.random() * 3.5).toFixed(1) + 's';
+        const bobDelay = (-Math.random() * 4).toFixed(1) + 's';
         el.style.animationName = 'drift, bob';
-        el.style.animationDuration = dur + ', ' + (3 + Math.random() * 2).toFixed(1) + 's';
-        el.style.animationDelay = delay + ', ' + (-Math.random() * 3).toFixed(1) + 's';
+        el.style.animationDuration = dur + ', ' + bobDur;
+        el.style.animationDelay = delay + ', ' + bobDelay;
         el.style.animationTimingFunction = 'linear, ease-in-out';
         el.style.animationIterationCount = 'infinite, infinite';
       }
+
+      // random z-ish feel via opacity/scale variance
+      const scale = (0.82 + Math.random() * 0.36).toFixed(2);
+      el.style.opacity = (0.72 + Math.random() * 0.28).toFixed(2);
+      el.style.filter = `drop-shadow(0 8px 18px rgba(0,0,0,${(0.08 + Math.random() * 0.1).toFixed(2)}))`;
+      el.style.transform = `scale(${scale})`;
     }
 
     // =========================
