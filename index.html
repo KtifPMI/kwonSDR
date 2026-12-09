@@ -644,29 +644,29 @@
       .gallery-item { width: 72vw; height: 88vw; max-height: 420px; }
     }
 
-    /* ======= QUIZ GATE ======= */
+    /* ======= GAME GATE ======= */
     .gate {
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(246,243,238,0.92);
+      background: rgba(246,243,238,0.94);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       overflow-y: auto;
     }
     .gate.hidden { display: none; }
     .gate-card {
       width: 100%;
-      max-width: 720px;
-      background: rgba(255,255,255,0.9);
+      max-width: 560px;
+      background: rgba(255,255,255,0.92);
       border: 1px solid var(--card-border);
       border-radius: 28px;
       box-shadow: var(--shadow);
-      padding: 28px 24px;
+      padding: 22px 20px 18px;
       margin: auto;
     }
     .gate-kicker {
@@ -675,105 +675,155 @@
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .gate-title {
       font-family: 'Unbounded', sans-serif;
-      font-size: clamp(26px, 4vw, 40px);
+      font-size: clamp(24px, 4vw, 36px);
       line-height: 1.05;
-      margin: 0 0 10px;
+      margin: 0 0 8px;
     }
-    .gate-progress {
-      font-size: 13px;
-      font-weight: 700;
+    .gate-sub {
+      font-size: 14px;
       color: var(--muted);
-      margin: 0 0 18px;
+      margin: 0 0 14px;
+      line-height: 1.45;
     }
-    .gate-question {
-      font-size: 20px;
-      font-weight: 800;
-      line-height: 1.35;
-      margin: 0 0 18px;
-      white-space: pre-line;
-    }
-    .gate-options {
-      display: grid;
+    .game-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
-    .gate-opt {
+    .game-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #141414;
+      color: #fff;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .game-score .label { color: rgba(255,255,255,0.7); font-weight: 700; }
+    .game-score.record {
+      background: #fff;
+      color: #141414;
+      border: 1px solid rgba(20,20,20,0.12);
+    }
+    .game-score.record .label { color: var(--muted); }
+    .game-wrap {
+      position: relative;
       width: 100%;
-      text-align: left;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(20,20,20,0.1);
+      background: linear-gradient(180deg, #f7fbff 0%, #eef6ea 55%, #f6f3ee 100%);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .game-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 4;
+      max-height: min(62vh, 640px);
+    }
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(20,20,20,0.28);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .game-overlay.show { display: flex; }
+    .game-modal {
+      width: min(100%, 360px);
+      background: #fff;
+      border-radius: 22px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.18);
+    }
+    .game-modal-emoji { font-size: 42px; line-height: 1; margin-bottom: 10px; }
+    .game-modal-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 22px;
+      line-height: 1.15;
+      margin: 0 0 8px;
+      color: #141414;
+    }
+    .game-modal-text {
+      font-size: 14px;
+      color: #555;
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    .game-modal-actions { display: flex; gap: 10px; flex-direction: column; }
+    .game-btn {
+      width: 100%;
       padding: 14px 16px;
       border-radius: 14px;
       border: 1px solid rgba(20,20,20,0.12);
       background: #fff;
-      color: var(--ink);
-      font-family: 'Manrope', sans-serif;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-    .gate-opt:hover { transform: translateY(-1px); background: #FBFAF7; border-color: rgba(20,20,20,0.25); }
-    .gate-opt:active { transform: translateY(0); }
-    .gate-wrong {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 1100;
-      background: #000;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      padding: 20px;
-      gap: 18px;
-    }
-    .gate-wrong.show { display: flex; }
-    .gate-wrong-img {
-      width: min(96vw, 900px);
-      max-height: 78vh;
-      object-fit: contain;
-      display: block;
-    }
-    .gate-wrong-text {
-      font-family: 'Unbounded', sans-serif;
-      font-size: clamp(28px, 6vw, 72px);
-      font-weight: 800;
-      color: #fff;
-      letter-spacing: 0.04em;
-      text-align: center;
-    }
-    .gate-retry {
-      padding: 14px 22px;
-      border-radius: 14px;
-      border: none;
-      background: #fff;
-      color: #111;
+      color: #141414;
       font-family: 'Manrope', sans-serif;
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .game-btn:hover { transform: translateY(-1px); background: #FBFAF7; }
+    .game-btn:active { transform: translateY(0); }
+    .game-btn.primary { background: #141414; color: #fff; border-color: #141414; }
+    .game-btn.primary:hover { background: #2a2a2a; }
+    .game-hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
     }
     @media (max-width: 640px) {
-      .gate-card { padding: 22px 16px; }
-      .gate-question { font-size: 17px; }
+      .gate-card { padding: 18px 14px 14px; }
+      .game-canvas { max-height: 58vh; }
     }
   </style>
 </head>
 <body>
-  <!-- QUIZ GATE -->
+  <!-- GAME GATE -->
   <div class="gate" id="gate">
     <div class="gate-card" id="gateCard">
-      <div class="gate-kicker">проверка перед доступом</div>
-      <h2 class="gate-title">Мини-тест 🎁</h2>
-      <p class="gate-progress" id="gateProgress">Вопрос 1 / 6</p>
-      <p class="gate-question" id="gateQuestion"></p>
-      <div class="gate-options" id="gateOptions"></div>
-    </div>
-    <div class="gate-wrong" id="gateWrong">
-      <img src="i.webp" alt="Неправильно" class="gate-wrong-img">
-      <div class="gate-wrong-text">НЕПРАВИЛЬНО</div>
-      <button class="gate-retry" id="gateRetry" type="button">Попробовать ещё раз</button>
+      <div class="gate-kicker">Мини-игра для доступа</div>
+      <h2 class="gate-title">Джамп до трека</h2>
+      <p class="gate-sub">Прыгай по платформам и набери 500 очков, чтобы открыть трекер. Игра бесконечная, рекорд сохраняется в куки на этом устройстве.</p>
+      <div class="game-hud">
+        <div class="game-score"><span class="label">Счёт</span> <span id="gameScore">0</span></div>
+        <div class="game-score record"><span class="label">Рекорд</span> <span id="gameBest">0</span></div>
+      </div>
+      <div class="game-wrap" id="gameWrap">
+        <canvas class="game-canvas" id="gameCanvas" width="480" height="640" aria-label="Игра Танджиро" role="img"></canvas>
+        <div class="game-overlay show" id="gameOverlay">
+          <div class="game-modal">
+            <div class="game-modal-emoji" id="gameModalEmoji">🗡️</div>
+            <h3 class="game-modal-title" id="gameModalTitle">Прыгай вверх!</h3>
+            <p class="game-modal-text" id="gameModalText">Управляй Танджиро стрелками или A/D. Набери 500 очков, чтобы открыть трекер. Можно продолжить играть и после открытия.</p>
+            <div class="game-modal-actions" id="gameModalActions">
+              <button class="game-btn primary" id="gameStartBtn" type="button">Играть</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="game-hint">Управление: стрелки, A/D или тап по левой/правой половине игры. Упал за экран — начнёшь заново, рекорд останется.</div>
     </div>
   </div>
 
@@ -1417,123 +1467,410 @@
     }
 
     // =========================
-    // QUIZ GATE
+    // GAME GATE (Doodle Jump)
     // =========================
-    const QUIZ = [
-      {
-        q: "Сколько тебе исполнилось",
-        options: [
-          { t: "21", ok: false },
-          { t: "25", ok: false },
-          { t: "27", ok: true },
-          { t: "67🫪", ok: false },
-          { t: "28", ok: false },
-        ]
-      },
-      {
-        q: "Когда вы начали встречаться с Наташей ?",
-        options: [
-          { t: "15 июля 2023", ok: false },
-          { t: "1 сентября 2023", ok: false },
-          { t: "31 августа 2023", ok: false },
-          { t: "Щастэ лубит тищина", ok: true },
-          { t: "15 августа 2023", ok: true },
-        ]
-      },
-      {
-        q: "Выбери про кого идёт речь\n\n«Ты чё, ебать? Куда идти с тобой? Пошёл нахуй отсюда, залупа, блять! ...\nИди нахуй отсюда, сиськастый, блять! ...\nЦветочный, толстый, сиськастый хуй!»",
-        options: [
-          { t: "Толик", ok: true },
-          { t: "Толян", ok: true },
-          { t: "Гера", ok: false },
-          { t: "Тигран", ok: false },
-          { t: "Анатолий", ok: true },
-        ]
-      },
-      {
-        q: "Кто самый душный гуль в нашей компании ?",
-        options: [
-          { t: "Гера", ok: false },
-          { t: "Леша", ok: false },
-          { t: "Алим", ok: false },
-          { t: "Тигран", ok: false },
-          { t: "Владд ☬immortal☬ savage 牡スdeathス牡", ok: true },
-        ]
-      },
-      {
-        q: "Ты ведь знаешь, что способен на гораздо большее. Так дашь ли ты себе шанс доказать это всему миру?",
-        options: [
-          { t: "Да", ok: true },
-          { t: "Да ", ok: true },
-          { t: "Да  ", ok: true },
-          { t: "Я сосал хуй грязный", ok: false },
-        ]
-      },
-      {
-        q: "Выбери человека который заходя в дискорд минус вайбит всех ?",
-        options: [
-          { t: "Руслан", ok: false },
-          { t: "Ваня", ok: false },
-          { t: "Грустный Толик", ok: false },
-          { t: "Душный Влад в гуль образе", ok: false },
-          { t: "Ебаный Тито", ok: true },
-        ]
-      }
-    ];
+    const GAME = {
+      target: 500,
+      cookieName: 'tanjiro_jump_best',
+      unlockedSessionKey: 'tanjiro_jump_unlocked'
+    };
 
-    let quizIndex = 0;
     const gate = document.getElementById('gate');
-    const gateQuestion = document.getElementById('gateQuestion');
-    const gateOptions = document.getElementById('gateOptions');
-    const gateProgress = document.getElementById('gateProgress');
-    const gateWrong = document.getElementById('gateWrong');
-    const gateRetry = document.getElementById('gateRetry');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('gameOverlay');
+    const modalEmoji = document.getElementById('gameModalEmoji');
+    const modalTitle = document.getElementById('gameModalTitle');
+    const modalText = document.getElementById('gameModalText');
+    const modalActions = document.getElementById('gameModalActions');
+    const scoreEl = document.getElementById('gameScore');
+    const bestEl = document.getElementById('gameBest');
 
-    function showWrong() {
-      gateWrong.classList.add('show');
+    const playerImg = new Image();
+    playerImg.src = 'tanjirou-demon-slayer.gif';
+
+    function getCookie(name) {
+      const safe = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = document.cookie.match(new RegExp('(?:^|; )' + safe + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
     }
-    function hideWrong() {
-      gateWrong.classList.remove('show');
+    function setCookie(name, value, days) {
+      const maxAge = days * 24 * 60 * 60;
+      document.cookie = name + '=' + encodeURIComponent(value) + '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+    }
+    function loadBest() {
+      const v = parseInt(getCookie(GAME.cookieName), 10);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    function saveBest(v) {
+      setCookie(GAME.cookieName, String(v), 365);
     }
 
-    gateRetry.addEventListener('click', () => {
-      hideWrong();
-      renderQuiz();
-    });
+    let bestScore = loadBest();
+    bestEl.textContent = String(bestScore);
 
-    function renderQuiz() {
-      const item = QUIZ[quizIndex];
-      gateProgress.textContent = `Вопрос ${quizIndex + 1} / ${QUIZ.length}`;
-      gateQuestion.textContent = item.q;
-      gateOptions.innerHTML = '';
-      item.options.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'gate-opt';
-        btn.textContent = opt.t;
-        btn.addEventListener('click', () => {
-          if (opt.ok) {
-            quizIndex++;
-            if (quizIndex >= QUIZ.length) {
-              sessionStorage.setItem('quiz_passed', '1');
-              gate.classList.add('hidden');
-            } else {
-              renderQuiz();
-            }
-          } else {
-            showWrong();
-          }
-        });
-        gateOptions.appendChild(btn);
+    const W = canvas.width;
+    const H = canvas.height;
+    const world = {
+      running: false,
+      pausedForModal: false,
+      gameOver: false,
+      unlockedNotified: false,
+      score: 0,
+      maxHeight: 0,
+      cameraY: 0,
+      platforms: [],
+      player: { x: W / 2 - 28, y: H - 120, w: 56, h: 56, vx: 0, vy: -14, onGround: false },
+      keys: { left: false, right: false },
+      pointerDir: 0,
+      raf: 0,
+      lastTs: 0
+    };
+
+    function resetWorld() {
+      world.running = false;
+      world.pausedForModal = false;
+      world.gameOver = false;
+      world.unlockedNotified = false;
+      world.score = 0;
+      world.maxHeight = 0;
+      world.cameraY = 0;
+      world.player = { x: W / 2 - 28, y: H - 120, w: 56, h: 56, vx: 0, vy: -13, onGround: false, facing: 1 };
+      world.platforms = [];
+      // base platform
+      world.platforms.push({ x: W / 2 - 70, y: H - 40, w: 140, h: 14, type: 'base' });
+      let y = H - 120;
+      while (y > -H) {
+        y -= rand(55, 95);
+        spawnPlatform(y);
+      }
+      scoreEl.textContent = '0';
+    }
+
+    // rand() already defined above
+
+    function spawnPlatform(y) {
+      const w = rand(78, 120);
+      const x = rand(10, W - w - 10);
+      const moving = Math.random() < Math.min(0.35, 0.10 + world.score / 4000);
+      world.platforms.push({
+        x, y, w, h: 14,
+        type: moving ? 'moving' : 'normal',
+        dir: Math.random() < 0.5 ? -1 : 1,
+        speed: moving ? rand(0.7, 1.8) : 0,
       });
     }
 
-    function initQuiz() {
-      if (sessionStorage.getItem('quiz_passed') === '1') {
+    function ensurePlatforms() {
+      // find highest (smallest y)
+      let top = Infinity;
+      for (const p of world.platforms) if (p.y < top) top = p.y;
+      const targetTop = world.cameraY - H;
+      while (top > targetTop) {
+        top -= rand(55, 100);
+        spawnPlatform(top);
+      }
+      // cleanup below
+      const bottomLimit = world.cameraY + H + 120;
+      world.platforms = world.platforms.filter(p => p.y < bottomLimit);
+    }
+
+    function showOverlay(config) {
+      modalEmoji.textContent = config.emoji || '🗡️';
+      modalTitle.textContent = config.title || '';
+      modalText.textContent = config.text || '';
+      modalActions.innerHTML = '';
+      (config.buttons || []).forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'game-btn' + (b.primary ? ' primary' : '');
+        btn.textContent = b.label;
+        btn.addEventListener('click', b.onClick);
+        modalActions.appendChild(btn);
+      });
+      overlay.classList.add('show');
+    }
+    function hideOverlay() { overlay.classList.remove('show'); }
+
+    function startGame() {
+      resetWorld();
+      hideOverlay();
+      world.running = true;
+      world.lastTs = 0;
+      if (world.raf) cancelAnimationFrame(world.raf);
+      world.raf = requestAnimationFrame(loop);
+    }
+
+    function unlockTracker() {
+      sessionStorage.setItem(GAME.unlockedSessionKey, '1');
+      gate.classList.add('hidden');
+      world.running = false;
+      if (world.raf) cancelAnimationFrame(world.raf);
+    }
+
+    function showUnlockNotice() {
+      world.pausedForModal = true;
+      world.unlockedNotified = true;
+      showOverlay({
+        emoji: '🎉',
+        title: '500 очков! Трекер открыт',
+        text: 'Можно перейти к трекеру сейчас или продолжить играть и бить рекорд.',
+        buttons: [
+          { label: 'Перейти к трекеру', primary: true, onClick: unlockTracker },
+          { label: 'Продолжить игру', primary: false, onClick: () => { hideOverlay(); world.pausedForModal = false; world.lastTs = 0; world.raf = requestAnimationFrame(loop); } }
+        ]
+      });
+    }
+
+    function gameOver() {
+      world.running = false;
+      world.gameOver = true;
+      const msg = world.score >= GAME.target
+        ? 'Ты уже открыл трекер, но можно сыграть ещё и побить рекорд.'
+        : 'Набери 500 очков, чтобы открыть трекер. Рекорд уже сохранён.';
+      showOverlay({
+        emoji: '💥',
+        title: 'Упали!',
+        text: 'Счёт: ' + world.score + '. Рекорд: ' + bestScore + '. ' + msg,
+        buttons: [
+          { label: 'Играть ещё', primary: true, onClick: startGame },
+          ...(bestScore >= GAME.target || world.score >= GAME.target ? [{ label: 'Перейти к трекеру', primary: false, onClick: unlockTracker }] : [])
+        ]
+      });
+    }
+
+    function update(dt) {
+      if (!world.running || world.pausedForModal) return;
+      const p = world.player;
+
+      // input
+      const dir = (world.keys.left ? -1 : 0) + (world.keys.right ? 1 : 0) + world.pointerDir;
+      const clampedDir = Math.max(-1, Math.min(1, dir));
+      p.vx = clampedDir * 5.2;
+      if (clampedDir !== 0) p.facing = clampedDir;
+
+      // gravity
+      p.vy += 0.45;
+      if (p.vy > 14) p.vy = 14;
+
+      // move horizontally
+      p.x += p.vx;
+      if (p.x + p.w < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -p.w - 10;
+
+      // move platforms (moving type)
+      for (const pl of world.platforms) {
+        if (pl.type === 'moving') {
+          pl.x += pl.dir * pl.speed;
+          if (pl.x <= 6) { pl.x = 6; pl.dir *= -1; }
+          if (pl.x + pl.w >= W - 6) { pl.x = W - 6 - pl.w; pl.dir *= -1; }
+        }
+      }
+
+      // vertical move + collision (only when falling)
+      const prevY = p.y;
+      p.y += p.vy;
+
+      if (p.vy > 0) {
+        for (const pl of world.platforms) {
+          const prevBottom = prevY + p.h;
+          const bottom = p.y + p.h;
+          const overlapX = p.x + p.w * 0.7 > pl.x && p.x + p.w * 0.3 < pl.x + pl.w;
+          if (overlapX && prevBottom <= pl.y + 6 && bottom >= pl.y && bottom <= pl.y + pl.h + 14) {
+            p.y = pl.y - p.h;
+            p.vy = -12.5;
+            p.onGround = true;
+            break;
+          }
+        }
+      }
+
+      // camera follow (scroll up)
+      const threshold = H * 0.42;
+      if (p.y < threshold) {
+        const diff = threshold - p.y;
+        p.y = threshold;
+        world.cameraY -= diff;
+        for (const pl of world.platforms) pl.y += diff;
+        world.maxHeight += diff;
+        const newScore = Math.floor(world.maxHeight / 10);
+        if (newScore > world.score) {
+          world.score = newScore;
+          scoreEl.textContent = String(world.score);
+          if (world.score > bestScore) {
+            bestScore = world.score;
+            bestEl.textContent = String(bestScore);
+            saveBest(bestScore);
+          }
+          if (!world.unlockedNotified && world.score >= GAME.target) {
+            showUnlockNotice();
+            return;
+          }
+        }
+      }
+
+      ensurePlatforms();
+
+      // fall below screen
+      if (p.y > H + 120) {
+        // save best just in case
+        if (world.score > bestScore) { bestScore = world.score; saveBest(bestScore); bestEl.textContent = String(bestScore); }
+        gameOver();
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // background
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#f7fbff');
+      g.addColorStop(0.55, '#eef6ea');
+      g.addColorStop(1, '#f6f3ee');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // subtle dots
+      ctx.fillStyle = 'rgba(20,20,20,0.04)';
+      for (let i = 0; i < 40; i++) {
+        const x = (i * 97 % W);
+        const y = ((i * 71 + Math.floor(world.cameraY * 0.2)) % H + H) % H;
+        ctx.fillRect(x, y, 3, 3);
+      }
+
+      // platforms
+      for (const pl of world.platforms) {
+        if (pl.y < -40 || pl.y > H + 40) continue;
+        const isMoving = pl.type === 'moving';
+        roundRect(pl.x, pl.y, pl.w, pl.h, 7);
+        ctx.fillStyle = isMoving ? '#FFD8A8' : '#DDF3A2';
+        ctx.fill();
+        ctx.strokeStyle = isMoving ? '#E7A85A' : '#9BC94A';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // top highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        roundRect(pl.x + 4, pl.y + 3, Math.max(10, pl.w - 8), 3, 2);
+        ctx.fill();
+      }
+
+      // player (Tanjiro)
+      const p = world.player;
+      ctx.save();
+      if (p.vx < -0.2) {
+        ctx.translate(p.x + p.w / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-(p.x + p.w / 2), 0);
+      }
+      if (playerImg.complete && playerImg.naturalWidth > 0) {
+        ctx.drawImage(playerImg, p.x, p.y, p.w, p.h);
+      } else {
+        ctx.fillStyle = '#2f7d32';
+        roundRect(p.x, p.y, p.w, p.h, 10);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '24px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🗡️', p.x + p.w/2, p.y + p.h/2 + 1);
+      }
+      ctx.restore();
+
+      // score on canvas
+      ctx.fillStyle = 'rgba(20,20,20,0.25)';
+      ctx.font = '700 13px Manrope, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Цель: ' + GAME.target, 12, 10);
+    }
+
+    function loop(ts) {
+      if (!world.running || world.pausedForModal) return;
+      if (!world.lastTs) world.lastTs = ts;
+      const dt = Math.min(32, ts - world.lastTs);
+      world.lastTs = ts;
+      // normalize to ~60fps steps
+      const steps = Math.max(1, Math.round(dt / 16.6667));
+      for (let i = 0; i < steps; i++) {
+        update(16.6667);
+        if (!world.running || world.pausedForModal) break;
+      }
+      draw();
+      if (world.running && !world.pausedForModal) {
+        world.raf = requestAnimationFrame(loop);
+      }
+    }
+
+    function bindControls() {
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') { world.keys.left = true; e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') { world.keys.right = true; e.preventDefault(); }
+        if ((e.key === ' ' || e.key === 'Enter') && !world.running && !world.pausedForModal && !gate.classList.contains('hidden')) {
+          // allow quick start when overlay shows start/retry
+          const btn = modalActions.querySelector('.game-btn.primary');
+          if (btn) btn.click();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') world.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') world.keys.right = false;
+      });
+
+      // pointer / touch
+      function setPointerDir(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const mid = rect.left + rect.width / 2;
+        world.pointerDir = clientX < mid ? -1 : 1;
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gate.classList.contains('hidden')) return;
+        canvas.setPointerCapture(e.pointerId);
+        setPointerDir(e.clientX);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (world.pointerDir !== 0) setPointerDir(e.clientX);
+      });
+      function clearPointer() { world.pointerDir = 0; }
+      canvas.addEventListener('pointerup', clearPointer);
+      canvas.addEventListener('pointercancel', clearPointer);
+      canvas.addEventListener('pointerleave', clearPointer);
+    }
+
+    function showStartScreen() {
+      resetWorld();
+      draw();
+      showOverlay({
+        emoji: '🗡️',
+        title: 'Прыгай вверх!',
+        text: 'Управляй Танджиро стрелками или A/D. Набери 500 очков, чтобы открыть трекер. Игра бесконечная, рекорд сохраняется в куки на этом устройстве.',
+        buttons: [
+          { label: 'Играть', primary: true, onClick: startGame }
+        ]
+      });
+    }
+
+    function initGame() {
+      bestScore = loadBest();
+      bestEl.textContent = String(bestScore);
+      bindControls();
+      if (sessionStorage.getItem(GAME.unlockedSessionKey) === '1') {
         gate.classList.add('hidden');
         return;
       }
-      renderQuiz();
+      // show gate with game
+      gate.classList.remove('hidden');
+      showStartScreen();
     }
 
     // =========================
@@ -1541,7 +1878,7 @@
     // =========================
     document.getElementById('footTrack').textContent = TRACK_NUMBER;
     loadFloatingImages();
-    initQuiz();
+    initGame();
     load(true);
     // auto refresh every 60s
     setInterval(() => load(false), 60000);
