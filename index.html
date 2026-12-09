@@ -1570,14 +1570,7 @@
         top -= rand(55, 100);
         spawnPlatform(top);
       }
-      // cleanup below: remove only after fully leaving the screen
-      const bottomLimit = H + 160;
-      let removedBelow = 0;
-      world.platforms = world.platforms.filter(p => {
-        const keep = p.y < bottomLimit;
-        if (!keep && p.y >= bottomLimit) removedBelow++;
-        return keep;
-      });
+      // Не удаляем платформы: они должны оставаться на месте
     }
 
     function showOverlay(config) {
