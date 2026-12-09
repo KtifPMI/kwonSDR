@@ -1562,17 +1562,22 @@
     }
 
     function ensurePlatforms() {
-      // find highest (smallest y)
+      // find highest (smallest y) in screen coords
       let top = Infinity;
       for (const p of world.platforms) if (p.y < top) top = p.y;
-      const targetTop = world.cameraY - H;
-      while (top > targetTop) {
+      // keep generating above the visible area
+      while (top > -140) {
         top -= rand(55, 100);
         spawnPlatform(top);
       }
-      // cleanup below
-      const bottomLimit = world.cameraY + H + 120;
-      world.platforms = world.platforms.filter(p => p.y < bottomLimit);
+      // cleanup below: remove only after fully leaving the screen
+      const bottomLimit = H + 160;
+      let removedBelow = 0;
+      world.platforms = world.platforms.filter(p => {
+        const keep = p.y < bottomLimit;
+        if (!keep && p.y >= bottomLimit) removedBelow++;
+        return keep;
+      });
     }
 
     function showOverlay(config) {
